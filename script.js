@@ -1,37 +1,65 @@
-const searchBtn = document.getElementById('search-btn');
-const mealList = document.getElementById('meal-grid');
-const resultTitle = document.getElementById('result-title');
-const ingredientInput = document.getElementById('ingredient-input');
+const searchBtn = document.getElementById("search-btn");
+const mealList = document.getElementById("meal-grid");
+const resultTitle = document.getElementById("result-title");
+const ingredientInput = document.getElementById("ingredient-input");
 
-// 1. Listen for the click
-searchBtn.addEventListener('click', getMealList);
+// Modal Elements
+const modal = document.getElementById("recipe-modal");
+const modalBody = document.getElementById("modal-body");
+const closeBtn = document.getElementById("close-btn");
 
-// 2. Also listen for "Enter" key in the input box
-ingredientInput.addEventListener('keypress', function (e) {
-    if (e.key === 'Enter') {
-        getMealList();
-    }
+// --- EVENT LISTENERS ---
+searchBtn.addEventListener("click", getMealList);
+ingredientInput.addEventListener("keypress", (e) => {
+  if (e.key === "Enter") getMealList();
 });
 
+// Close Modal Logic
+closeBtn.addEventListener("click", () => {
+  modal.classList.remove("open");
+});
+
+// Event Delegation: Listen for clicks on the LIST
+mealList.addEventListener("click", async (e) => {
+  e.preventDefault();
+
+  // DEBUG LOG 1: Check what was clicked
+  console.log("You clicked:", e.target);
+
+  // Did they click the "Inspect Item" button?
+  if (e.target.classList.contains("recipe-btn")) {
+    console.log("✅ Button detected!"); // DEBUG LOG 2
+
+    const mealItem = e.target.parentElement.parentElement;
+    const mealId = mealItem.dataset.id;
+    console.log("🆔 Meal ID found:", mealId); // DEBUG LOG 3
+
+    // Summon the details
+    await getRecipeDetails(mealId);
+  } else {
+    console.log("❌ You missed the button.");
+  }
+});
+
+// --- FUNCTIONS ---
+
 async function getMealList() {
-    let searchInputTxt = ingredientInput.value.trim();
-    
-    if(searchInputTxt.length === 0) return;
+  let searchInputTxt = ingredientInput.value.trim();
+  if (searchInputTxt.length === 0) return;
 
-    // Loading State (UI Feedback)
-    resultTitle.textContent = "Summoning recipes...";
-    mealList.innerHTML = ""; 
+  resultTitle.textContent = "Summoning recipes...";
+  mealList.innerHTML = "";
 
-    try {
-        // Fetch from TheMealDB
-        const response = await fetch(`https://www.themealdb.com/api/json/v1/1/filter.php?i=${searchInputTxt}`);
-        const data = await response.json();
+  try {
+    const response = await fetch(
+      `https://www.themealdb.com/api/json/v1/1/filter.php?i=${searchInputTxt}`,
+    );
+    const data = await response.json();
 
-        let html = "";
-        
-        if (data.meals) {
-            data.meals.forEach(meal => {
-                html += `
+    let html = "";
+    if (data.meals) {
+      data.meals.forEach((meal) => {
+        html += `
                     <div class="meal-card" data-id="${meal.idMeal}">
                         <div class="meal-img">
                             <img src="${meal.strMealThumb}" alt="food">
@@ -42,29 +70,46 @@ async function getMealList() {
                         </div>
                     </div>
                 `;
-            });
-            resultTitle.textContent = `Search Results for: "${searchInputTxt}"`;
-        } else {
-            resultTitle.textContent = "No meals found. You must forage elsewhere.";
-        }
-
-        mealList.innerHTML = html;
-        
-        // Save to the Bonfire (Local Storage)
-        localStorage.setItem('bonfireLastSearch', searchInputTxt);
-
-    } catch (error) {
-        console.error("Connection severed:", error);
-        resultTitle.textContent = "Failed to connect to the network.";
+      });
+      resultTitle.textContent = `Search Results for: "${searchInputTxt}"`;
+    } else {
+      resultTitle.textContent = "No meals found. You must forage elsewhere.";
     }
+    mealList.innerHTML = html;
+    localStorage.setItem("bonfireLastSearch", searchInputTxt);
+  } catch (error) {
+    resultTitle.textContent = "Connection severed.";
+  }
 }
 
-// 3. On Load: Check the Bonfire
+async function getRecipeDetails(id) {
+  // 1. Fetch the full details by ID
+  const response = await fetch(
+    `https://www.themealdb.com/api/json/v1/1/lookup.php?i=${id}`,
+  );
+  const data = await response.json();
+  const meal = data.meals[0];
+
+  // 2. Format the HTML
+  const html = `
+        <div class="recipe-category">${meal.strCategory}</div>
+        <h2>${meal.strMeal}</h2>
+        <div class="instructions">
+            <h3>Instructions:</h3>
+            <p>${meal.strInstructions}</p>
+        </div>
+        <div class="recipe-link">
+            <a href="${meal.strYoutube}" target="_blank" style="color:#ff7b00">Watch Video Guide &rarr;</a>
+        </div>
+    `;
+
+  // 3. Inject into Modal and Open it
+  modalBody.innerHTML = html;
+  modal.classList.add("open");
+}
+
+// On Load
 window.onload = () => {
-    const savedSearch = localStorage.getItem('bonfireLastSearch');
-    if(savedSearch) {
-        ingredientInput.value = savedSearch;
-        // Optional: Auto-search on load
-        // getMealList(); 
-    }
-}
+  const savedSearch = localStorage.getItem("bonfireLastSearch");
+  if (savedSearch) ingredientInput.value = savedSearch;
+};
