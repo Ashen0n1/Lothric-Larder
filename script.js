@@ -44,7 +44,37 @@ mealList.addEventListener("click", async (e) => {
 // --- FUNCTIONS ---
 
 async function getMealList() {
-  let searchInputTxt = ingredientInput.value.trim();
+  let searchInputTxt = ingredientInput.value.trim().toLowerCase();
+
+  const ingredientFixes = {
+    potato: "potatoes",
+    tomato: "tomatoes",
+    onion: "onions",
+    egg: "eggs",
+    carrot: "carrots",
+    apple: "apples",
+    banana: "bananas",
+    bread: "bread",
+    cheese: "cheese",
+    chicken: "chicken",
+    fish: "fish",
+    flour: "flour",
+    garlic: "garlic",
+    lettuce: "lettuce",
+    milk: "milk",
+    oil: "oil",
+    pepper: "pepper",
+    rice: "rice",
+    salt: "salt",
+    sugar: "sugar",
+    tomato: "tomatoes",
+    water: "water",
+    wine: "wine",
+    berry: "berries",
+  };
+  if (ingredientFixes[searchInputTxt]) {
+    searchInputTxt = ingredientFixes[searchInputTxt];
+  }
   if (searchInputTxt.length === 0) return;
 
   resultTitle.textContent = "Summoning recipes...";
@@ -73,7 +103,7 @@ async function getMealList() {
       });
       resultTitle.textContent = `Search Results for: "${searchInputTxt}"`;
     } else {
-      resultTitle.textContent = "No meals found. You must forage elsewhere.";
+      resultTitle.textContent = "No meals found.";
     }
     mealList.innerHTML = html;
     localStorage.setItem("bonfireLastSearch", searchInputTxt);
